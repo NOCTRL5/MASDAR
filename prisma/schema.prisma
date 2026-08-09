@@ -1,0 +1,75 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector")]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+model University {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  code      String   @unique
+  location  String?
+  logoUrl   String?
+  majors    Major[]
+  createdAt DateTime @default(now())
+}
+
+model Major {
+  id           Int        @id @default(autoincrement())
+  name         String
+  code         String
+  universityId Int
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  courses      Course[]
+  createdAt    DateTime   @default(now())
+
+  @@unique([universityId, code])
+}
+
+model Course {
+  id          Int        @id @default(autoincrement())
+  code        String
+  name        String
+  description String?
+  majorId     Int
+  major       Major      @relation(fields: [majorId], references: [id], onDelete: Cascade)
+  resources   Resource[]
+  createdAt   DateTime   @default(now())
+
+  @@unique([majorId, code])
+}
+
+model Resource {
+  id        Int             @id @default(autoincrement())
+  title     String
+  type      String // e.g., 'Exam', 'Lecture Notes', 'Lab Manual', 'Textbook', 'Summary'
+  url       String?
+  text      String?         @db.Text
+  rating    Float           @default(5.0)
+  downloads Int             @default(0)
+  courseId  Int
+  course    Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  tags      Tag[]
+  chunks    DocumentChunk[]
+  createdAt DateTime        @default(now())
+}
+
+model Tag {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  resources Resource[]
+}
+
+model DocumentChunk {
+  id         Int                   @id @default(autoincrement())
+  resourceId Int
+  resource   Resource              @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  content    String                @db.Text
+  embedding  Unsupported("vector")?
+  createdAt  DateTime              @default(now())
+}
